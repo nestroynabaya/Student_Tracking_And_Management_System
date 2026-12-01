@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "595192282481",
+    "project_id": "student-transport-tracking",
+    "storage_bucket": "student-transport-tracking.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:595192282481:android:64907c531cdaf64e244ad0",
+        "android_client_info": {
+          "package_name": "com.nestroy.student_transport_tracking"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmzjnrgosZKU0EmP5bhuz8CdpBYMFtBLQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
