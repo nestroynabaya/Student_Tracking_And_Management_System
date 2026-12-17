@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "595192282481",
+    "firebase_url": "https://student-transport-tracking-default-rtdb.firebaseio.com",
     "project_id": "student-transport-tracking",
     "storage_bucket": "student-transport-tracking.firebasestorage.app"
   },
@@ -12,7 +13,12 @@
           "package_name": "com.nestroy.student_transport_tracking"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "595192282481-bn2fb5nhpisf1cm1bb1qbflc66du49p9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAmzjnrgosZKU0EmP5bhuz8CdpBYMFtBLQ"
@@ -20,7 +26,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "595192282481-bn2fb5nhpisf1cm1bb1qbflc66du49p9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
