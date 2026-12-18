@@ -70,6 +70,7 @@ class LocationService : Service() {
         callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 val loc = result.lastLocation ?: return
+                if (TripSession.active) TripRepository.onLocation(loc.latitude, loc.longitude, loc.speed)
                 ref.updateChildren(
                     mapOf(
                         "lat" to loc.latitude,

@@ -56,7 +56,7 @@ class VansViewModel(
 
     fun assign(van: Van, driver: Driver?) {
         viewModelScope.launch {
-            try { error = null; repo.assignDriver(van.id, driver?.id ?: "", driver?.name ?: "") }
+            try { error = null; repo.assignDriver(van.id, driver?.id ?: "", driver?.name ?: "", driver?.phone ?: "") }
             catch (e: Exception) { error = e.message }
         }
     }
@@ -66,21 +66,6 @@ class VansViewModel(
         val taken = vans.filter { it.id != van.id && it.driverId.isNotEmpty() }
             .map { it.driverId }.toSet()
         return drivers.filter { it.id !in taken }
-    }
-}
-
-@Composable
-fun AdminHome(onVans: () -> Unit, onLogout: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("Administrator dashboard", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(24.dp))
-        Button(onVans) { Text("Manage vans") }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(onLogout) { Text("Log out") }
     }
 }
 

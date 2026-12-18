@@ -1,10 +1,12 @@
 package com.nestroy.student_transport_tracking.ui.parent
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,7 +23,6 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
 import com.nestroy.student_transport_tracking.data.Van
 import com.nestroy.student_transport_tracking.data.VanRepository
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -32,24 +33,17 @@ import kotlinx.coroutines.launch
 data class LiveLocation(val lat: Double, val lng: Double, val timestamp: Long, val active: Boolean)
 
 class ParentTrackViewModel(private val vanRepo: VanRepository = VanRepository()) : ViewModel() {
-    var vans by mutableStateOf<List<Van>>(emptyList()); private set
-    var selected by mutableStateOf<Van?>(null); private set
+    var van by mutableStateOf<Van?>(null); private set
     var live by mutableStateOf<LiveLocation?>(null); private set
     var error by mutableStateOf<String?>(null); private set
-    private var job: Job? = null
+    private var loadedFor: String? = null
 
-    init {
-        viewModelScope.launch { vanRepo.vans().catch { error = it.message }.collect { vans = it } }
-    }
-
-    fun select(van: Van?) {
-        job?.cancel()
-        selected = van
-        live = null
-        if (van == null) return
-        job = viewModelScope.launch {
-            liveLocation(van.id).catch { error = it.message }.collect { live = it }
-        }
+    fun load(vanId: String) {
+        if (loadedFor == vanId) return
+        loadedFor = vanId
+        error = null; live = null
+        viewModelScope.launch { try { van = vanRepo.getVan(vanId) } catch (e: Exception) { error = e.message } }
+        viewModelScope.launch { liveLocation(vanId).catch { error = it.message }.collect { live = it } }
     }
 
     private fun liveLocation(vanId: String): Flow<LiveLocation?> = callbackFlow {
@@ -70,63 +64,56 @@ class ParentTrackViewModel(private val vanRepo: VanRepository = VanRepository())
 }
 
 @Composable
-fun ParentHome(onTrack: () -> Unit, onLogout: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("Parent dashboard", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(24.dp))
-        Button(onTrack) { Text("Track a van (test)") }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(onLogout) { Text("Log out") }
+fun ParentTrackScreen(vanId: String, childName: String, onBack: () -> Unit) {
+    val vm: ParentTrackViewModel = viewModel(key = "track-$vanId")
+    LaunchedEffect(vanId) { vm.load(vanId) }
+    val context = LocalContext.current
+    val van = vm.van
+    val live = vm.live
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+    val ageSec = live?.let { ((now - it.timestamp) / 1000).coerceAtLeast(0) }
+    val status = when {
+        live == null -> "Waiting for the van to start its trip..."
+        !live.active -> "Trip not active (last seen ${ageSec}s ago)"
+        ageSec != null && ageSec > 30 -> "Signal lost? Last update ${ageSec}s ago"
+        else -> "Live: updated ${ageSec}s ago"
     }
-}
 
-@Composable
-fun ParentTrackScreen(onBack: () -> Unit, vm: ParentTrackViewModel = viewModel()) {
-    val van = vm.selected
     Column(Modifier.fillMaxSize()) {
-        TextButton({ if (van == null) onBack() else vm.select(null) }) { Text("Back") }
-        if (van == null) {
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text("Choose a van", style = MaterialTheme.typography.headlineMedium)
-                vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                vm.vans.forEach { v ->
-                    TextButton({ vm.select(v) }, Modifier.fillMaxWidth()) {
-                        Text("${v.plateNumber}  (driver: ${v.driverName.ifEmpty { "none" }})")
-                    }
+        TextButton(onBack) { Text("Back") }
+        Column(Modifier.padding(horizontal = 24.dp)) {
+            Text("$childName's van", style = MaterialTheme.typography.titleLarge)
+            if (van != null) {
+                Text("Plate: ${van.plateNumber}")
+                Text("Driver: ${van.driverName.ifEmpty { "not assigned" }}")
+                if (van.driverPhone.isNotEmpty()) {
+                    Text("Phone: ${van.driverPhone}")
+                    OutlinedButton({
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${van.driverPhone}")))
+                    }) { Text("Call driver") }
                 }
             }
-        } else {
-            var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-            LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
-            val live = vm.live
-            val ageSec = live?.let { ((now - it.timestamp) / 1000).coerceAtLeast(0) }
-            val status = when {
-                live == null -> "Waiting for location..."
-                !live.active -> "Trip not active (last seen ${ageSec}s ago)"
-                ageSec != null && ageSec > 30 -> "Signal lost? Last update ${ageSec}s ago"
-                else -> "Live: updated ${ageSec}s ago"
+            vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Text(status, style = MaterialTheme.typography.titleMedium)
+            if (live != null) {
+                OutlinedButton({
+                    val uri = Uri.parse("geo:${live.lat},${live.lng}?q=${live.lat},${live.lng}(Van)")
+                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                }) { Text("Open in Maps app") }
             }
-            Text(
-                "${van.plateNumber}: $status",
-                Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.titleMedium
-            )
-            val camera = rememberCameraPositionState()
-            val marker = rememberMarkerState()
-            LaunchedEffect(live?.lat, live?.lng) {
-                live?.let {
-                    val p = LatLng(it.lat, it.lng)
-                    marker.position = p
-                    camera.animate(CameraUpdateFactory.newLatLngZoom(p, 16f))
-                }
+        }
+        val camera = rememberCameraPositionState()
+        val marker = rememberMarkerState()
+        LaunchedEffect(live?.lat, live?.lng) {
+            live?.let {
+                val p = LatLng(it.lat, it.lng)
+                marker.position = p
+                camera.animate(CameraUpdateFactory.newLatLngZoom(p, 16f))
             }
-            GoogleMap(Modifier.fillMaxSize(), cameraPositionState = camera) {
-                if (live != null) Marker(state = marker, title = van.plateNumber)
-            }
+        }
+        GoogleMap(Modifier.fillMaxSize(), cameraPositionState = camera) {
+            if (live != null) Marker(state = marker, title = van?.plateNumber ?: "Van")
         }
     }
 }

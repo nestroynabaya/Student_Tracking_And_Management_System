@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.nestroy.student_transport_tracking.ui.components.ThemeToggle
 
 @Composable
 fun LoginScreen(vm: AuthViewModel, onRegister: () -> Unit) {
@@ -57,6 +58,7 @@ fun HomeScreen(title: String, onLogout: () -> Unit) {
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(24.dp))
+        ThemeToggle()
         Button(onLogout) { Text("Log out") }
     }
 }
