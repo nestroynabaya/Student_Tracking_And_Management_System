@@ -45,6 +45,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.compose.material:material-icons-core")
     implementation("com.google.firebase:firebase-database")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.maps.android:maps-compose:8.4.0")
