@@ -6,7 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nestroy.student_transport_tracking.ui.components.ThemeToggle
 
 @Composable
 fun AdminRoot(onLogout: () -> Unit) {
@@ -38,7 +37,6 @@ fun AdminHome(go: (String) -> Unit, onLogout: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Button({ go("routes") }, Modifier.fillMaxWidth()) { Text("Set routes") }
         Spacer(Modifier.height(16.dp))
-        ThemeToggle()
         OutlinedButton(onLogout) { Text("Log out") }
     }
 }

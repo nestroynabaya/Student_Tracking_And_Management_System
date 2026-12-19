@@ -22,6 +22,7 @@ object TripSession {
     var vanId: String = ""
     var driverId: String = ""
     var type: String = "morning"
+    var nextDistance by mutableStateOf(-1f)
     val stops = mutableStateListOf<StopItem>()
 
     fun nextStop(): StopItem? = stops.firstOrNull { it.status == "waiting" }
@@ -33,5 +34,5 @@ object TripSession {
         stops.addAll(items)
     }
 
-    fun reset() { active = false; tripId = ""; stops.clear() }
+    fun reset() { active = false; tripId = ""; stops.clear(); nextDistance = -1f }
 }

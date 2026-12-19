@@ -3,10 +3,13 @@ package com.nestroy.student_transport_tracking.ui.parent
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,6 +26,12 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
 import com.nestroy.student_transport_tracking.data.Van
 import com.nestroy.student_transport_tracking.data.VanRepository
+import com.nestroy.student_transport_tracking.ui.components.AppOutlinedButton
+import com.nestroy.student_transport_tracking.ui.components.ChipKind
+import com.nestroy.student_transport_tracking.ui.components.ErrorBanner
+import com.nestroy.student_transport_tracking.ui.components.InfoCard
+import com.nestroy.student_transport_tracking.ui.components.StatusChip
+import com.nestroy.student_transport_tracking.ui.components.friendlyError
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +50,7 @@ class ParentTrackViewModel(private val vanRepo: VanRepository = VanRepository())
     fun load(vanId: String) {
         if (loadedFor == vanId) return
         loadedFor = vanId
-        error = null; live = null
+        error = null; live = null; van = null
         viewModelScope.launch { try { van = vanRepo.getVan(vanId) } catch (e: Exception) { error = e.message } }
         viewModelScope.launch { liveLocation(vanId).catch { error = it.message }.collect { live = it } }
     }
@@ -64,7 +73,7 @@ class ParentTrackViewModel(private val vanRepo: VanRepository = VanRepository())
 }
 
 @Composable
-fun ParentTrackScreen(vanId: String, childName: String, onBack: () -> Unit) {
+fun ParentTrackScreen(vanId: String, childName: String) {
     val vm: ParentTrackViewModel = viewModel(key = "track-$vanId")
     LaunchedEffect(vanId) { vm.load(vanId) }
     val context = LocalContext.current
@@ -73,36 +82,40 @@ fun ParentTrackScreen(vanId: String, childName: String, onBack: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
     val ageSec = live?.let { ((now - it.timestamp) / 1000).coerceAtLeast(0) }
-    val status = when {
-        live == null -> "Waiting for the van to start its trip..."
-        !live.active -> "Trip not active (last seen ${ageSec}s ago)"
-        ageSec != null && ageSec > 30 -> "Signal lost? Last update ${ageSec}s ago"
-        else -> "Live: updated ${ageSec}s ago"
+    val (statusText, kind) = when {
+        live == null || ageSec == null -> "Waiting for the van to start its trip" to ChipKind.NEUTRAL
+        !live.active -> "Trip not active (last seen ${ageSec}s ago)" to ChipKind.NEUTRAL
+        ageSec > 30 -> "Signal lost? Last update ${ageSec}s ago" to ChipKind.WARNING
+        else -> "Live: updated ${ageSec}s ago" to ChipKind.SUCCESS
     }
 
-    Column(Modifier.fillMaxSize()) {
-        TextButton(onBack) { Text("Back") }
-        Column(Modifier.padding(horizontal = 24.dp)) {
-            Text("$childName's van", style = MaterialTheme.typography.titleLarge)
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        InfoCard {
+            Text("$childName's van", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
             if (van != null) {
-                Text("Plate: ${van.plateNumber}")
+                Text("Plate: ${van.plateNumber}", style = MaterialTheme.typography.bodyLarge)
                 Text("Driver: ${van.driverName.ifEmpty { "not assigned" }}")
                 if (van.driverPhone.isNotEmpty()) {
                     Text("Phone: ${van.driverPhone}")
-                    OutlinedButton({
+                    Spacer(Modifier.height(8.dp))
+                    AppOutlinedButton("Call driver", {
                         context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${van.driverPhone}")))
-                    }) { Text("Call driver") }
+                    })
                 }
+                Spacer(Modifier.height(12.dp))
             }
-            vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text(status, style = MaterialTheme.typography.titleMedium)
+            StatusChip(statusText, kind)
             if (live != null) {
-                OutlinedButton({
+                TextButton({
                     val uri = Uri.parse("geo:${live.lat},${live.lng}?q=${live.lat},${live.lng}(Van)")
                     context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                 }) { Text("Open in Maps app") }
             }
         }
+        vm.error?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(friendlyError(it)) }
+        Spacer(Modifier.height(12.dp))
+
         val camera = rememberCameraPositionState()
         val marker = rememberMarkerState()
         LaunchedEffect(live?.lat, live?.lng) {
@@ -112,8 +125,11 @@ fun ParentTrackScreen(vanId: String, childName: String, onBack: () -> Unit) {
                 camera.animate(CameraUpdateFactory.newLatLngZoom(p, 16f))
             }
         }
-        GoogleMap(Modifier.fillMaxSize(), cameraPositionState = camera) {
-            if (live != null) Marker(state = marker, title = van?.plateNumber ?: "Van")
+        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp))) {
+            GoogleMap(Modifier.fillMaxSize(), cameraPositionState = camera) {
+                if (live != null) Marker(state = marker, title = van?.plateNumber ?: "Van")
+            }
         }
+        Spacer(Modifier.height(12.dp))
     }
 }

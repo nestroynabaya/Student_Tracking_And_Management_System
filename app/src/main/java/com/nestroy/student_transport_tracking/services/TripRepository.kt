@@ -74,6 +74,7 @@ object TripRepository {
         val result = FloatArray(1)
         Location.distanceBetween(lat, lng, stop.lat, stop.lng, result)
         val d = result[0]
+        TripSession.nextDistance = d
         TripLogger.add(lat, lng, speed, TripSession.stops.indexOf(stop), d,
             TripSession.stops.count { it.status == "waiting" })
         val place = if (TripSession.type == "morning") "pickup point" else "drop-off point"
