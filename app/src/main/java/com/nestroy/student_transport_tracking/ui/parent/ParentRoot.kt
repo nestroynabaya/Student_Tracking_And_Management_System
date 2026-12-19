@@ -12,10 +12,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,8 +41,11 @@ import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 
-private enum class ParentTab(val label: String, val icon: String) {
-    HOME("Home", "🏠"), TRACK("Track", "📍"), ALERTS("Alerts", "🔔"), ABSENCE("Absence", "📝")
+private enum class ParentTab(val label: String, val icon: ImageVector) {
+    HOME("Home", Icons.Filled.Home),
+    TRACK("Track", Icons.Filled.LocationOn),
+    ALERTS("Alerts", Icons.Filled.Notifications),
+    ABSENCE("Absence", Icons.Filled.Edit)
 }
 
 @Composable
@@ -53,7 +67,7 @@ fun ParentRoot(onLogout: () -> Unit) {
                 ParentTab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t, onClick = { tab = t },
-                        icon = { Text(t.icon, fontSize = 20.sp) },
+                        icon = { Icon(t.icon, contentDescription = t.label) },
                         label = { Text(t.label) }
                     )
                 }
@@ -98,16 +112,25 @@ private fun statusFor(child: Student, events: List<TripEvent>, now: Long): Pair<
     }
 }
 
-private fun eventEmoji(type: String) = when (type) {
-    "about_to_start" -> "⏰"
-    "started" -> "🚌"
-    "about_to_arrive" -> "📍"
-    "arrived" -> "🏁"
-    "picked_up" -> "✅"
-    "dropped_off" -> "🏠"
-    "delay" -> "⚠️"
-    "emergency" -> "🚨"
-    else -> "🔔"
+private fun eventIcon(type: String): ImageVector = when (type) {
+    "about_to_start" -> Icons.Filled.Notifications
+    "started" -> Icons.Filled.PlayArrow
+    "about_to_arrive" -> Icons.Filled.LocationOn
+    "arrived" -> Icons.Filled.Place
+    "picked_up" -> Icons.Filled.CheckCircle
+    "dropped_off" -> Icons.Filled.Home
+    "delay", "emergency" -> Icons.Filled.Warning
+    else -> Icons.Filled.Notifications
+}
+
+@Composable
+private fun EventBadge(type: String) {
+    val bad = type == "emergency"
+    IconBadge(
+        eventIcon(type),
+        container = if (bad) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+        tint = if (bad) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    )
 }
 
 private fun relativeTime(millis: Long, now: Long): String {
@@ -177,7 +200,7 @@ private fun HomeTab(vm: ParentViewModel, onTrack: (Student) -> Unit, onAbsence: 
         vm.error?.let { item { ErrorBanner(friendlyError(it)); Spacer(Modifier.height(8.dp)) } }
         if (vm.children.isEmpty()) {
             item {
-                EmptyState("🎒", "No children linked yet",
+                EmptyState(Icons.Filled.Person, "No children linked yet",
                     "Ask the school administrator to link your child to your account.")
             }
         }
@@ -189,7 +212,7 @@ private fun HomeTab(vm: ParentViewModel, onTrack: (Student) -> Unit, onAbsence: 
                 SectionTitle("Latest update")
                 InfoCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(eventEmoji(e.type), fontSize = 24.sp)
+                        EventBadge(e.type)
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(e.message, style = MaterialTheme.typography.bodyLarge)
@@ -224,7 +247,8 @@ private fun TrackTab(vm: ParentViewModel, selected: Student?, onSelect: (Student
             ChildPicker(vm.children, selected, onSelect)
         }
         if (selected == null) {
-            EmptyState("🚌", "No child linked yet", "Once the school links your child to a van, you can follow it here.")
+            EmptyState(Icons.Filled.LocationOn, "No child linked yet",
+                "Once the school links your child to a van, you can follow it here.")
         } else {
             ParentTrackScreen(selected.vanId, selected.name)
         }
@@ -240,16 +264,13 @@ private fun AlertsTab(events: List<TripEvent>) {
         item { ScreenHeader("Notifications") }
         if (events.isEmpty()) {
             item {
-                EmptyState("🔔", "No notifications yet",
+                EmptyState(Icons.Filled.Notifications, "No notifications yet",
                     "You will be told when the van is about to start, close by, and has arrived.")
             }
         }
         items(events, key = { it.id }) { e ->
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) { Text(eventEmoji(e.type), fontSize = 20.sp) }
+                EventBadge(e.type)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(e.message, style = MaterialTheme.typography.bodyLarge)
@@ -272,7 +293,7 @@ private fun AbsenceTab(vm: ParentViewModel, selected: Student?, onSelect: (Stude
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         ScreenHeader("Report absence")
         if (selected == null) {
-            EmptyState("📝", "No child linked yet", "You can report an absence once your child is linked.")
+            EmptyState(Icons.Filled.Edit, "No child linked yet", "You can report an absence once your child is linked.")
             return@Column
         }
         Text("Child", style = MaterialTheme.typography.labelLarge)

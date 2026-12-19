@@ -34,6 +34,10 @@ import com.nestroy.student_transport_tracking.ui.components.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.LocationOn
+import com.nestroy.student_transport_tracking.ui.theme.StatusGreen
 
 class DriverViewModel : ViewModel() {
     private val db = FirebaseFirestore.getInstance()
@@ -197,7 +201,7 @@ fun DriverScreen(onLogout: () -> Unit) {
                 vm.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                van == null -> EmptyState("🚌", "No van assigned yet",
+                van == null -> EmptyState(Icons.Filled.LocationOn, "No van assigned yet",
                     "Ask the school administrator to assign a van to your account.")
                 else -> StatusChip("Van ${van.plateNumber}", ChipKind.INFO)
             }
@@ -211,14 +215,14 @@ fun DriverScreen(onLogout: () -> Unit) {
             item {
                 SectionTitle("Start a trip")
                 InfoCard {
-                    Text("🌅  Morning trip", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("Morning trip", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text("Pick up the children in route order.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     AppButton("Choose morning trip", { vm.chooseTrip("morning") })
                 }
                 Spacer(Modifier.height(12.dp))
                 InfoCard {
-                    Text("🌇  Afternoon trip", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("Afternoon trip", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text("Drop the children home in reverse order.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     AppButton("Choose afternoon trip", { vm.chooseTrip("afternoon") })
@@ -283,8 +287,12 @@ fun DriverScreen(onLogout: () -> Unit) {
                     }
                 } else {
                     InfoCard {
-                        Text("✅  All stops are done", style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusGreen)
+                            Spacer(Modifier.width(8.dp))
+                            Text("All stops are done", style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold)
+                        }
                         Text("You can end the trip now.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

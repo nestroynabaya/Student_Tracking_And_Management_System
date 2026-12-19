@@ -30,6 +30,7 @@ import com.nestroy.student_transport_tracking.ui.components.ErrorBanner
 import com.nestroy.student_transport_tracking.ui.components.InfoCard
 import com.nestroy.student_transport_tracking.ui.components.ThemeToggle
 import com.nestroy.student_transport_tracking.ui.components.friendlyError
+import androidx.compose.material.icons.filled.LocationOn
 
 @Composable
 private fun BrandHeader(subtitle: String) {
@@ -37,7 +38,12 @@ private fun BrandHeader(subtitle: String) {
         Box(
             Modifier.size(84.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(24.dp)),
             contentAlignment = Alignment.Center
-        ) { Text("🚌", fontSize = 40.sp) }
+        ) {
+            Icon(
+                Icons.Filled.LocationOn, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(44.dp)
+            )
+        }
         Spacer(Modifier.height(16.dp))
         Text("School Transport", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))

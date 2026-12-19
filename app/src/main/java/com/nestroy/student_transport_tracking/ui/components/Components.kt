@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.sp
 import com.nestroy.student_transport_tracking.ui.theme.StatusAmber
 import com.nestroy.student_transport_tracking.ui.theme.StatusGreen
 import com.nestroy.student_transport_tracking.ui.theme.StatusRed
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 
 @Composable
 fun AppButton(
@@ -91,12 +94,25 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
-fun EmptyState(emoji: String, title: String, message: String) {
+fun IconBadge(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    container: Color = MaterialTheme.colorScheme.primaryContainer,
+    tint: Color = MaterialTheme.colorScheme.onPrimaryContainer
+) {
+    Box(modifier.size(size).background(container, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
+    }
+}
+
+@Composable
+fun EmptyState(icon: ImageVector, title: String, message: String) {
     Column(
         Modifier.fillMaxWidth().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(emoji, fontSize = 44.sp)
+        IconBadge(icon, size = 72.dp)
         Spacer(Modifier.height(12.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
