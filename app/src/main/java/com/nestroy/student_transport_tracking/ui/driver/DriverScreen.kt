@@ -143,6 +143,7 @@ fun DriverScreen(onLogout: () -> Unit) {
     val stops = TripSession.stops
     val counted = stops.count { it.status != "absent" }
     val handled = stops.count { it.status == "done" || it.status == "skipped" }
+    var showSettings by remember { mutableStateOf(false) }
 
     fun begin() {
         val v = vm.van ?: return
@@ -172,6 +173,14 @@ fun DriverScreen(onLogout: () -> Unit) {
         context.stopService(Intent(context, LocationService::class.java))
         TripRepository.end()
     }
+    if (showSettings) {
+        SettingsScreen(
+            onBack = { showSettings = false }, onLogout = onLogout,
+            logoutEnabled = !TripSession.active,
+            logoutHint = "End the trip before logging out."
+        )
+        return
+    }
 
     confirm?.let { kind ->
         val (title, body, action) = when (kind) {
@@ -196,7 +205,7 @@ fun DriverScreen(onLogout: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            ScreenHeader("Driver")
+            ScreenHeader("Driver", actions = { SettingsAction({ showSettings = true }) })
             when {
                 vm.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -235,13 +244,17 @@ fun DriverScreen(onLogout: () -> Unit) {
             item {
                 SectionTitle(if (morning) "Morning trip ready" else "Afternoon trip ready")
                 InfoCard {
-                    Text("$counted stop${if (counted == 1) "" else "s"} today" +
-                            if (stops.size > counted) " (${stops.size - counted} absent)" else "",
-                        style = MaterialTheme.typography.titleMedium)
+                    val noneToday = counted == 0
+                    Text(
+                        if (noneToday) "No children to ${if (morning) "pick up" else "drop off"} today"
+                        else "$counted stop${if (counted == 1) "" else "s"} today" +
+                                if (stops.size > counted) " (${stops.size - counted} absent)" else "",
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Spacer(Modifier.height(12.dp))
                     AppOutlinedButton("Get ready (tell parents)", { vm.getReady() })
                     Spacer(Modifier.height(8.dp))
-                    AppButton("Start trip", { startWithPermission() }, Modifier.height(64.dp))
+                    AppButton("Start trip", { startWithPermission() }, Modifier.height(64.dp), enabled = !noneToday)
                     TextButton({ TripSession.reset() }) { Text("Choose another trip") }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -314,20 +327,6 @@ fun DriverScreen(onLogout: () -> Unit) {
             itemsIndexed(stops) { i, s -> StopRow(i, s, morning, TripSession.active && s === next) }
         }
 
-        item {
-            SectionTitle("Settings")
-            InfoCard {
-                Text("Appearance", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(8.dp))
-                ThemeToggle()
-                Spacer(Modifier.height(16.dp))
-                AppOutlinedButton("Log out", onLogout, enabled = !TripSession.active)
-                if (TripSession.active) {
-                    Text("End the trip before logging out.", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Spacer(Modifier.height(24.dp))
-        }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }

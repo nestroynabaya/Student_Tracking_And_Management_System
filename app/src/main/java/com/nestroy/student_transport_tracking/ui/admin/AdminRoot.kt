@@ -25,6 +25,7 @@ import com.nestroy.student_transport_tracking.ui.components.*
 import com.nestroy.student_transport_tracking.ui.theme.StatusGreen
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import com.nestroy.student_transport_tracking.ui.components.SettingsScreen
 
 private enum class AdminTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
@@ -37,7 +38,11 @@ private enum class AdminTab(val label: String, val icon: ImageVector) {
 fun AdminRoot(onLogout: () -> Unit) {
     var tab by remember { mutableStateOf(AdminTab.HOME) }
     var setupScreen by remember { mutableStateOf<String?>(null) }
-    val toHome = { tab = AdminTab.HOME }
+    var showSettings by remember { mutableStateOf(false) }
+    if (showSettings) {
+        SettingsScreen(onBack = { showSettings = false }, onLogout = onLogout)
+        return
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -64,10 +69,10 @@ fun AdminRoot(onLogout: () -> Unit) {
                             else -> { setupScreen = target; tab = AdminTab.SETUP }
                         }
                     },
-                    onLogout = onLogout
+                    onSettings = { showSettings = true }
                 )
-                AdminTab.LIVE -> LiveViewScreen(onBack = toHome)
-                AdminTab.REPORTS -> ReportsScreen(onBack = toHome)
+                AdminTab.LIVE -> LiveViewScreen()
+                AdminTab.REPORTS -> ReportsScreen()
                 AdminTab.SETUP -> when (setupScreen) {
                     "vans" -> VansScreen(onBack = { setupScreen = null })
                     "students" -> StudentsScreen(onBack = { setupScreen = null })
@@ -133,8 +138,12 @@ private fun ActionCard(icon: ImageVector, title: String, subtitle: String, onCli
 }
 
 @Composable
-private fun ChecklistRow(done: Boolean?, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ChecklistRow(done: Boolean?, text: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         when (done) {
             true -> Icon(Icons.Filled.CheckCircle, contentDescription = "Done", tint = StatusGreen,
                 modifier = Modifier.size(24.dp))
@@ -143,17 +152,18 @@ private fun ChecklistRow(done: Boolean?, text: String) {
                 modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 
 @Composable
-private fun AdminDashboard(onGo: (String) -> Unit, onLogout: () -> Unit) {
+private fun AdminDashboard(onGo: (String) -> Unit, onSettings: () -> Unit) {
     val vm: AdminDashboardViewModel = viewModel()
     val allDriven = vm.vans.isNotEmpty() && vm.vans.all { it.driverId.isNotEmpty() }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            ScreenHeader("Administrator")
+            ScreenHeader("Administrator", actions = { SettingsAction(onSettings) })
             vm.error?.let { ErrorBanner(friendlyError(it)); Spacer(Modifier.height(8.dp)) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard(Icons.Filled.Place, vm.vans.size, "Vans", Modifier.weight(1f))
@@ -166,24 +176,10 @@ private fun AdminDashboard(onGo: (String) -> Unit, onLogout: () -> Unit) {
             }
             SectionTitle("Setup checklist")
             InfoCard {
-                ChecklistRow(vm.vans.isNotEmpty(), "Add the vans")
-                ChecklistRow(allDriven, "Assign a driver to every van")
-                ChecklistRow(vm.students.isNotEmpty(), "Add the students and link their parents")
-                ChecklistRow(null, "Set the pickup order for each van (Setup, then Routes)")
-            }
-            SectionTitle("Quick actions")
-            ActionCard(Icons.Filled.LocationOn, "Live view", "See which vans are on a trip") { onGo("live") }
-            ActionCard(Icons.Filled.List, "Trips and reports", "Trip history, stops and absences") { onGo("reports") }
-            ActionCard(Icons.Filled.Place, "Vans and drivers", "Add vans and assign drivers") { onGo("vans") }
-            ActionCard(Icons.Filled.Face, "Students", "Add students, parents and pickup points") { onGo("students") }
-            ActionCard(Icons.Filled.ArrowForward, "Routes", "Set the order of stops for each van") { onGo("routes") }
-            SectionTitle("Settings")
-            InfoCard {
-                Text("Appearance", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(8.dp))
-                ThemeToggle()
-                Spacer(Modifier.height(16.dp))
-                AppOutlinedButton("Log out", onLogout)
+                ChecklistRow(vm.vans.isNotEmpty(), "Add the vans") { onGo("vans") }
+                ChecklistRow(allDriven, "Assign a driver to every van") { onGo("vans") }
+                ChecklistRow(vm.students.isNotEmpty(), "Add the students and link their parents") { onGo("students") }
+                ChecklistRow(null, "Set the pickup order for each van") { onGo("routes") }
             }
             Spacer(Modifier.height(24.dp))
         }

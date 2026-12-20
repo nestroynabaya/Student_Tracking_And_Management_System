@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import com.nestroy.student_transport_tracking.ui.components.AppButton
 import com.nestroy.student_transport_tracking.ui.components.ErrorBanner
 import com.nestroy.student_transport_tracking.ui.components.InfoCard
-import com.nestroy.student_transport_tracking.ui.components.ThemeToggle
 import com.nestroy.student_transport_tracking.ui.components.friendlyError
 import androidx.compose.material.icons.filled.LocationOn
 
@@ -125,8 +124,6 @@ fun LoginScreen(vm: AuthViewModel, onRegister: () -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onRegister) { Text("New parent? Create an account") }
-        Spacer(Modifier.height(8.dp))
-        ThemeToggle()
     }
 }
 

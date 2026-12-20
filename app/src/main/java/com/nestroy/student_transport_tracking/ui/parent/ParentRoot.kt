@@ -40,6 +40,7 @@ import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
+import androidx.compose.material.icons.filled.ArrowForward
 
 private enum class ParentTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
@@ -49,7 +50,7 @@ private enum class ParentTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun ParentRoot(onLogout: () -> Unit) {
+fun ParentRoot(onSettings: () -> Unit) {
     val uid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
     val vm: ParentViewModel = viewModel(key = "parent-$uid")
     var tab by remember { mutableStateOf(ParentTab.HOME) }
@@ -57,6 +58,11 @@ fun ParentRoot(onLogout: () -> Unit) {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    var showSettings by remember { mutableStateOf(false) }
+    if (showSettings) {
+        SettingsScreen(onBack = { showSettings = false }, onLogout = onLogout)
+        return
     }
     val selected = vm.children.find { it.id == selectedId } ?: vm.children.firstOrNull()
 
@@ -80,7 +86,7 @@ fun ParentRoot(onLogout: () -> Unit) {
                     vm,
                     onTrack = { selectedId = it.id; tab = ParentTab.TRACK },
                     onAbsence = { selectedId = it.id; tab = ParentTab.ABSENCE },
-                    onLogout = onLogout
+                    onSettings = { showSettings = true }
                 )
                 ParentTab.TRACK -> TrackTab(vm, selected) { selectedId = it.id }
                 ParentTab.ALERTS -> AlertsTab(vm.events)
@@ -115,7 +121,7 @@ private fun statusFor(child: Student, events: List<TripEvent>, now: Long): Pair<
 private fun eventIcon(type: String): ImageVector = when (type) {
     "about_to_start" -> Icons.Filled.Notifications
     "started" -> Icons.Filled.PlayArrow
-    "about_to_arrive" -> Icons.Filled.LocationOn
+    "about_to_arrive" -> Icons.Filled.ArrowForward
     "arrived" -> Icons.Filled.Place
     "picked_up" -> Icons.Filled.CheckCircle
     "dropped_off" -> Icons.Filled.Home
@@ -193,10 +199,10 @@ private fun ChildCard(child: Student, events: List<TripEvent>, now: Long, onTrac
 }
 
 @Composable
-private fun HomeTab(vm: ParentViewModel, onTrack: (Student) -> Unit, onAbsence: (Student) -> Unit, onLogout: () -> Unit) {
+private fun HomeTab(vm: ParentViewModel, onTrack: (Student) -> Unit, onAbsence: (Student) -> Unit, onSettings: () -> Unit) {
     val now = rememberNow()
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        item { ScreenHeader("My children") }
+        item { ScreenHeader("My children", actions = { SettingsAction(onSettings) }) }
         vm.error?.let { item { ErrorBanner(friendlyError(it)); Spacer(Modifier.height(8.dp)) } }
         if (vm.children.isEmpty()) {
             item {
@@ -223,17 +229,7 @@ private fun HomeTab(vm: ParentViewModel, onTrack: (Student) -> Unit, onAbsence: 
                 }
             }
         }
-        item {
-            SectionTitle("Settings")
-            InfoCard {
-                Text("Appearance", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(8.dp))
-                ThemeToggle()
-                Spacer(Modifier.height(16.dp))
-                AppOutlinedButton("Log out", onLogout)
-            }
-            Spacer(Modifier.height(24.dp))
-        }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
 

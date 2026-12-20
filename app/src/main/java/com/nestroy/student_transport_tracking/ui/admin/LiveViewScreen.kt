@@ -5,10 +5,14 @@ import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +23,7 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 import com.nestroy.student_transport_tracking.data.Van
 import com.nestroy.student_transport_tracking.data.VanRepository
+import com.nestroy.student_transport_tracking.ui.components.*
 import com.nestroy.student_transport_tracking.ui.parent.LiveLocation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -72,37 +77,53 @@ private fun ago(sec: Long) = when {
 }
 
 @Composable
-fun LiveViewScreen(onBack: () -> Unit, vm: LiveViewModel = viewModel()) {
+fun LiveViewScreen(vm: LiveViewModel = viewModel()) {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
-    Column(Modifier.fillMaxSize().padding(24.dp)) {
-        TextButton(onBack) { Text("Back") }
-        Text("Live view", style = MaterialTheme.typography.headlineMedium)
-        vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        LazyColumn {
-            items(vm.vans, key = { it.id }) { van ->
-                val l = vm.live[van.id]
-                val age = l?.let { ((now - it.timestamp) / 1000).coerceAtLeast(0) }
-                val status = when {
-                    l == null || age == null -> "No data yet"
-                    !l.active -> "Not on a trip (last seen ${ago(age)} ago)"
-                    age > 30 -> "Signal lost? Last update ${ago(age)} ago"
-                    else -> "LIVE: updated ${age}s ago"
-                }
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text("${van.plateNumber}   Driver: ${van.driverName.ifEmpty { "none" }}",
-                        style = MaterialTheme.typography.titleMedium)
-                    Text(status)
-                    if (l != null) {
-                        OutlinedButton({
-                            context.startActivity(Intent(Intent.ACTION_VIEW,
-                                Uri.parse("geo:${l.lat},${l.lng}?q=${l.lat},${l.lng}(${van.plateNumber})")))
-                        }) { Text("Open in Maps app") }
+    // Vans that are live right now come first.
+    val sorted = vm.vans.sortedByDescending { v ->
+        val l = vm.live[v.id]
+        if (l != null && l.active && now - l.timestamp < 30_000) 1 else 0
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        item {
+            ScreenHeader("Live view")
+            vm.error?.let { ErrorBanner(friendlyError(it)); Spacer(Modifier.height(8.dp)) }
+            if (vm.vans.isEmpty()) EmptyState(Icons.Filled.Place, "No vans yet", "Add vans in Setup to see them here.")
+        }
+        items(sorted, key = { it.id }) { van ->
+            val l = vm.live[van.id]
+            val age = l?.let { ((now - it.timestamp) / 1000).coerceAtLeast(0) }
+            val (text, kind) = when {
+                l == null || age == null -> "No data yet" to ChipKind.NEUTRAL
+                !l.active -> "Not on a trip (last seen ${ago(age)} ago)" to ChipKind.NEUTRAL
+                age > 30 -> "Signal lost? Last update ${ago(age)} ago" to ChipKind.WARNING
+                else -> "Live, updated ${age}s ago" to ChipKind.SUCCESS
+            }
+            InfoCard(Modifier.padding(vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Filled.Place)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(van.plateNumber, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Driver: ${van.driverName.ifEmpty { "none" }}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    HorizontalDivider()
+                }
+                Spacer(Modifier.height(10.dp))
+                StatusChip(text, kind)
+                if (l != null) {
+                    Spacer(Modifier.height(10.dp))
+                    AppOutlinedButton("Open in Maps app", {
+                        context.startActivity(Intent(Intent.ACTION_VIEW,
+                            Uri.parse("geo:${l.lat},${l.lng}?q=${l.lat},${l.lng}(${van.plateNumber})")))
+                    })
                 }
             }
         }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }

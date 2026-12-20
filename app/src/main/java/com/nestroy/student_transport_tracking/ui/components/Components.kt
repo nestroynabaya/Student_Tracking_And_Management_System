@@ -18,6 +18,8 @@ import com.nestroy.student_transport_tracking.ui.theme.StatusRed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 
 @Composable
 fun AppButton(
@@ -138,14 +140,29 @@ fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ScreenHeader(title: String, onBack: (() -> Unit)? = null) {
+fun ScreenHeader(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null
+) {
     Column(Modifier.fillMaxWidth()) {
         if (onBack != null) TextButton(onBack) { Text("‹ Back") }
-        Text(
-            title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = if (onBack == null) 16.dp else 0.dp, bottom = 8.dp)
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = if (onBack == null) 16.dp else 0.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            actions?.invoke(this)
+        }
     }
+}
+
+@Composable
+fun SettingsAction(onClick: () -> Unit) {
+    IconButton(onClick) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
 }
 
 fun friendlyError(raw: String?): String {
